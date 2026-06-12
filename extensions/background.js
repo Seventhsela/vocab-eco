@@ -19,7 +19,7 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
   }
 
   try {
-    const response = await fetch("http://127.0.0.1:8000/add-word", {
+    const response = await fetch("https://vocab-eco-production.up.railway.app/add-word", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
