@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vocab Ecosystem</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="popup__header">
+      <h1>Vocab Ecosystem</h1>
+      <p class="popup__subtitle">Переводите слова, сохраняйте их и просматривайте словарь.</p>
+    </header>
+
+    <section class="popup__section">
+      <label class="popup__label" for="wordInput">Слово или фраза</label>
+      <input id="wordInput" class="popup__input" type="text" placeholder="Введите текст" autocomplete="off">
+    </section>
+
+    <section class="popup__section">
+      <p id="status" class="popup__status">Готово</p>
+      <label class="popup__label" for="definitionField">Определение</label>
+      <textarea id="definitionField" class="popup__textarea" rows="3" placeholder="Определение появится здесь..."></textarea>
+      <label class="popup__label" for="synonymsField">Синонимы</label>
+      <textarea id="synonymsField" class="popup__textarea" rows="2" placeholder="Синонимы появятся здесь..."></textarea>
+    </section>
+
+    <section class="popup__section popup__actions">
+      <button id="translateButton" class="popup__button" type="button">Найти</button>
+      <button id="saveButton" class="popup__button popup__button--secondary" type="button">Сохранить</button>
+      <button id="saveAsIsButton" class="popup__button popup__button--secondary" type="button">Как есть</button>
+    </section>
+
+    <section class="popup__section">
+      <div class="popup__toolbar">
+        <button id="historyButton" class="popup__button popup__button--ghost" type="button">Обновить словарь</button>
+      </div>
+      <div id="history" class="popup__history"></div>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

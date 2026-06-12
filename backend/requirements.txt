@@ -1,0 +1,4 @@
+fastapi>=0.115.0
+uvicorn
+aiogram>=3.0
+httpx
