@@ -11,9 +11,12 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from dotenv import load_dotenv
+import os
 
 from database import (
     add_word,
+    delete_word,
     get_random_definitions,
     get_random_word,
     get_recent_words,
@@ -23,8 +26,9 @@ from database import (
 )
 
 
-BOT_TOKEN = "8632309569:AAG5zEYHqmfxJpnm1MFMVtVHthojgcEJ-Ak"
-YOUR_TELEGRAM_CHAT_ID = 620461478
+load_dotenv()
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+YOUR_TELEGRAM_CHAT_ID = int(os.getenv("TELEGRAM_CHAT_ID", "0"))
 QUIZ_INTERVAL_HOURS = 2
 
 router = Router()
@@ -182,8 +186,6 @@ async def send_quiz_question(target: Message, prefix: str = "") -> None:
 async def run_periodic_quiz(bot: Bot) -> None:
     while True:
         await asyncio.sleep(QUIZ_INTERVAL_HOURS * 60 * 60)
-        if BOT_TOKEN == "PASTE_YOUR_BOT_TOKEN_HERE":
-            continue
         try:
             total_words = get_word_count()
             if total_words < 4:
@@ -285,6 +287,14 @@ async def add_synonyms_step(message: Message, state: FSMContext) -> None:
     await message.answer(format_word_card(word, definition, synonyms))
 
 
+def build_delete_keyboard(word_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"delete:{word_id}")]
+        ]
+    )
+
+
 @router.message(Command("list"))
 async def list_handler(message: Message) -> None:
     words = get_recent_words(10)
@@ -293,12 +303,43 @@ async def list_handler(message: Message) -> None:
         await message.answer("Словарь пока пуст.")
         return
 
-    lines = ["📚 Последние 10 слов:"]
+    header = f"📚 *Последние 10 слов* \\(всего в словаре: {total}\\)\n"
+    await message.answer(header, parse_mode="MarkdownV2")
+
     for index, item in enumerate(words, start=1):
-        lines.append(f"{index}. {item['word']} — {item['definition'] or 'Без дефиниции'}")
-    lines.append("")
-    lines.append(f"Всего слов: {total}")
-    await message.answer("\n".join(lines))
+        word = item["word"]
+        definition = item["definition"] or "Без дефиниции"
+        synonyms = item["synonyms"] or ""
+
+        def esc(text: str) -> str:
+            for ch in r"\_*[]()~`>#+-=|{}.!":
+                text = text.replace(ch, f"\\{ch}")
+            return text
+
+        text = f"{index}\\. *{esc(word)}*\n_{esc(definition)}_"
+        if synonyms:
+            text += f"\n🔗 {esc(synonyms)}"
+
+        await message.answer(
+            text,
+            parse_mode="MarkdownV2",
+            reply_markup=build_delete_keyboard(item["id"]),
+        )
+
+
+@router.callback_query(lambda callback: callback.data and callback.data.startswith("delete:"))
+async def delete_word_handler(callback: CallbackQuery) -> None:
+    word_id = int(callback.data.split(":")[1])
+    recent_words = get_recent_words(1000)
+    word_entry = next((item for item in recent_words if item["id"] == word_id), None)
+    word_name = word_entry["word"] if word_entry else "слово"
+
+    success = delete_word(word_id)
+    if success:
+        await callback.message.edit_text(f"🗑 *{word_name}* удалено из словаря\\.", parse_mode="MarkdownV2")
+    else:
+        await callback.answer("Слово уже удалено или не найдено.", show_alert=True)
+    await callback.answer()
 
 
 @router.message(Command("quiz"))
@@ -343,9 +384,6 @@ async def stats_handler(message: Message) -> None:
 
 
 async def send_telegram_notification(word: str, definition: str, synonyms: str) -> None:
-    if BOT_TOKEN == "PASTE_YOUR_BOT_TOKEN_HERE":
-        raise RuntimeError("BOT_TOKEN is not configured")
-
     message_lines = [
         "📘 Новое слово добавлено",
         f"🔤 Слово: {word}",
@@ -360,9 +398,6 @@ async def send_telegram_notification(word: str, definition: str, synonyms: str) 
 
 
 async def run_bot_polling() -> None:
-    if BOT_TOKEN == "PASTE_YOUR_BOT_TOKEN_HERE":
-        return
-
     bot = Bot(token=BOT_TOKEN)
     quiz_task = asyncio.create_task(run_periodic_quiz(bot))
     try:
