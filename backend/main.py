@@ -183,6 +183,25 @@ async def send_quiz_question(target: Message, prefix: str = "") -> None:
     )
 
 
+async def run_periodic_word_reminder(bot: Bot) -> None:
+    while True:
+        await asyncio.sleep(60 * 60)
+        try:
+            word_entry = get_random_word()
+            if not word_entry:
+                continue
+            await bot.send_message(
+                YOUR_TELEGRAM_CHAT_ID,
+                f"📖 Слово часа\n\n"
+                f"🔤 *{word_entry['word']}*\n"
+                f"📖 {word_entry['definition'] or 'Определение отсутствует'}\n"
+                f"🧠 Синонимы: {word_entry['synonyms'] or 'Нет'}",
+                parse_mode="Markdown",
+            )
+        except Exception:
+            continue
+
+
 async def run_periodic_quiz(bot: Bot) -> None:
     while True:
         await asyncio.sleep(QUIZ_INTERVAL_HOURS * 60 * 60)
@@ -400,12 +419,18 @@ async def send_telegram_notification(word: str, definition: str, synonyms: str) 
 async def run_bot_polling() -> None:
     bot = Bot(token=BOT_TOKEN)
     quiz_task = asyncio.create_task(run_periodic_quiz(bot))
+    reminder_task = asyncio.create_task(run_periodic_word_reminder(bot))
     try:
         await dispatcher.start_polling(bot)
     finally:
         quiz_task.cancel()
+        reminder_task.cancel()
         try:
             await quiz_task
+        except asyncio.CancelledError:
+            pass
+        try:
+            await reminder_task
         except asyncio.CancelledError:
             pass
         await bot.session.close()
