@@ -66,7 +66,8 @@ async def start_handler(message: Message) -> None:
         "Привет! Я помогу сохранять английские слова из браузера в твой словарь.\n\n"
         "Доступные команды:\n"
         "📝 Добавить слово — /add\n"
-        "📚 Мой словарь — /list\n"
+        "📚 Последние слова — /list\n"
+        "📖 Весь словарь — /dict\n"
         "🧠 Квиз — /quiz\n"
         "📊 Статистика — /stats"
     )
@@ -183,9 +184,18 @@ async def send_quiz_question(target: Message, prefix: str = "") -> None:
     )
 
 
+def is_daytime() -> bool:
+    from datetime import datetime, timezone, timedelta
+    tz = timezone(timedelta(hours=5))  # UTC+5 Казахстан
+    hour = datetime.now(tz).hour
+    return 8 <= hour < 23
+
+
 async def run_periodic_word_reminder(bot: Bot) -> None:
     while True:
         await asyncio.sleep(60 * 60)
+        if not is_daytime():
+            continue
         try:
             word_entry = get_random_word()
             if not word_entry:
@@ -205,6 +215,8 @@ async def run_periodic_word_reminder(bot: Bot) -> None:
 async def run_periodic_quiz(bot: Bot) -> None:
     while True:
         await asyncio.sleep(QUIZ_INTERVAL_HOURS * 60 * 60)
+        if not is_daytime():
+            continue
         try:
             total_words = get_word_count()
             if total_words < 4:
@@ -364,6 +376,76 @@ async def delete_word_handler(callback: CallbackQuery) -> None:
 @router.message(Command("quiz"))
 async def quiz_handler(message: Message) -> None:
     await send_quiz_question(message)
+
+
+DICT_PAGE_SIZE = 10
+
+
+def build_dict_keyboard(page: int, total: int) -> InlineKeyboardMarkup:
+    total_pages = (total + DICT_PAGE_SIZE - 1) // DICT_PAGE_SIZE
+    buttons = []
+    row = []
+    if page > 0:
+        row.append(InlineKeyboardButton(text="⬅️ Назад", callback_data=f"dict:{page - 1}"))
+    if page < total_pages - 1:
+        row.append(InlineKeyboardButton(text="Вперёд ➡️", callback_data=f"dict:{page + 1}"))
+    if row:
+        buttons.append(row)
+    buttons.append([InlineKeyboardButton(text=f"{page + 1} / {total_pages}", callback_data="dict:noop")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def format_dict_page(words: list, page: int, total: int) -> str:
+    def esc(text: str) -> str:
+        for ch in r"\_*[]()~`>#+-=|{}.!":
+            text = text.replace(ch, f"\\{ch}")
+        return text
+
+    total_pages = (total + DICT_PAGE_SIZE - 1) // DICT_PAGE_SIZE
+    start = page * DICT_PAGE_SIZE
+    lines = [f"📖 *Словарь* \\| Страница {page + 1} из {total_pages} \\| Всего: {total}\n"]
+
+    for i, item in enumerate(words, start=start + 1):
+        word = esc(item["word"])
+        definition = esc(item["definition"] or "Без дефиниции")
+        line = f"{i}\\. *{word}*\n_{definition}_"
+        if item["synonyms"]:
+            line += f"\n🔗 {esc(item['synonyms'])}"
+        lines.append(line)
+
+    return "\n\n".join(lines)
+
+
+@router.message(Command("dict"))
+async def dict_handler(message: Message) -> None:
+    total = get_word_count()
+    if total == 0:
+        await message.answer("Словарь пока пуст.")
+        return
+
+    words = get_recent_words(1000)
+    words_sorted = list(reversed(words))
+    page_words = words_sorted[:DICT_PAGE_SIZE]
+    text = format_dict_page(page_words, 0, total)
+    await message.answer(text, parse_mode="MarkdownV2", reply_markup=build_dict_keyboard(0, total))
+
+
+@router.callback_query(lambda callback: callback.data and callback.data.startswith("dict:"))
+async def dict_page_handler(callback: CallbackQuery) -> None:
+    action = callback.data.split(":")[1]
+    if action == "noop":
+        await callback.answer()
+        return
+
+    page = int(action)
+    total = get_word_count()
+    words = get_recent_words(1000)
+    words_sorted = list(reversed(words))
+    start = page * DICT_PAGE_SIZE
+    page_words = words_sorted[start:start + DICT_PAGE_SIZE]
+    text = format_dict_page(page_words, page, total)
+    await callback.message.edit_text(text, parse_mode="MarkdownV2", reply_markup=build_dict_keyboard(page, total))
+    await callback.answer()
 
 
 @router.callback_query(lambda callback: callback.data and callback.data.startswith("quiz:"))
