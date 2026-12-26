@@ -25,11 +25,13 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+```
 
 # 3. Run the Backend
 From the backend/ folder:
 ```bash
 uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
 # 4. Load the Browser Extension
 Open the extensions page:
