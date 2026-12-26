@@ -1,112 +1,41 @@
-English Vocabulary Learning Ecosystem MVP
-A minimal working MVP for an English vocabulary learning ecosystem:
+📚 English Vocabulary Learning Ecosystem (MVP)
+A minimal working ecosystem for learning English words while you browse. Highlight any word on a webpage, save it in one click, and get an instant definition + synonyms straight in your Telegram.
 
-a browser extension adds a selected word via the context menu;
+✨ How It Works
+Browser Extension captures the highlighted word via the right-click context menu.
 
-a FastAPI backend receives the word and fetches its definition;
+FastAPI Backend receives the word and fetches its definition and synonyms from dictionaryapi.dev.
 
-the word is saved to SQLite;
+SQLite stores the word locally in words.db.
 
-a Telegram bot sends a notification about the new word.
+Telegram Bot sends you a clean notification with the new entry.
 
-Project Structure
-extension/ — extension for Chrome / Yandex Browser
-
-backend/ — API, Telegram bot, and SQLite database
-
-1. Telegram Bot Setup
-Open @BotFather in Telegram.
-
-Run the /newbot command.
+🚀 Setup & Installation
+1. Configure the Telegram Bot
+Open @BotFather in Telegram and run /newbot.
 
 Copy the bot token.
 
-Find your chat_id:
+Get your chat_id (send /start to your new bot, then check getUpdates).
 
-send /start to the bot;
-
-retrieve your chat_id via any convenient method, such as getUpdates.
-
-Open backend/main.py.
-
-Replace the placeholder values in these constants:
-
+Open backend/main.py and replace the placeholders:
 BOT_TOKEN
-
 YOUR_TELEGRAM_CHAT_ID
 
-2. Backend Dependencies Installation
-Open a terminal in the project folder and run:
-
+2. Install Backend Dependencies
 cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-3. Running the Backend
-From the backend directory, run:
 
+3. Run the Backend
+From the backend/ folder:
 uvicorn main:app --host 127.0.0.1 --port 8000
-Once started:
 
-the words.db database will be created;
-
-FastAPI will listen on http://127.0.0.1:8000;
-
-the Telegram bot will start polling in the same process.
-
-4. Loading the Extension in Chrome or Yandex Browser
+4. Load the Browser Extension
 Open the extensions page:
-
 Chrome: chrome://extensions
-
 Yandex Browser: browser://extensions
-
 Enable Developer mode.
-
 Click Load unpacked.
-
-Select the extension folder.
-
-5. How to Use
-Make sure the backend is running.
-
-Highlight an English word on any webpage.
-
-Right-click.
-
-Select Add to my dictionary.
-
-The extension sends the word to the backend.
-
-The backend:
-
-fetches the definition and synonyms from dictionaryapi.dev;
-
-saves the word to SQLite;
-
-sends a message to Telegram.
-
-Telegram Message Format
-The bot sends a message roughly in this format:
-
-📘 New word added
-
-🔤 Word: example
-
-📖 Definition: a thing characteristic of its kind
-
-🧠 Synonyms: sample, instance
-
-Troubleshooting
-If the word is not found in the dictionary, the API returns 404 Word not found.
-
-If the backend is not running, the extension cannot send the request.
-
-If the token or chat_id is incorrect, saving to the database will still succeed, but sending to Telegram will fail.
-
-Quick Verification
-You can test the API manually:
-
-curl -X POST http://127.0.0.1:8000/add-word ^
-  -H "Content-Type: application/json" ^
-  -d "{\"word\":\"example\"}"
+Select the extension/ folder.
