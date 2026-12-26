@@ -1,99 +1,112 @@
-# English Vocabulary Learning Ecosystem MVP
+English Vocabulary Learning Ecosystem MVP
+A minimal working MVP for an English vocabulary learning ecosystem:
 
-Это минимальный рабочий MVP для экосистемы изучения английских слов:
+a browser extension adds a selected word via the context menu;
 
-- браузерное расширение добавляет выделенное слово через контекстное меню;
-- backend на FastAPI получает слово, запрашивает определение;
-- слово сохраняется в SQLite;
-- Telegram-бот отправляет уведомление о новом слове.
+a FastAPI backend receives the word and fetches its definition;
 
-## Структура проекта
+the word is saved to SQLite;
 
-- `extension/` — расширение для Chrome / Яндекс Браузера
-- `backend/` — API, Telegram-бот и SQLite
+a Telegram bot sends a notification about the new word.
 
-## 1. Настройка Telegram-бота
+Project Structure
+extension/ — extension for Chrome / Yandex Browser
 
-1. Откройте `@BotFather` в Telegram.
-2. Выполните команду `/newbot`.
-3. Получите токен бота.
-4. Узнайте свой `chat_id`:
-   - можно написать боту `/start`;
-   - затем получить `chat_id` через любой удобный способ, например через `getUpdates`.
-5. Откройте файл `backend/main.py`.
-6. Укажите реальные значения в константах:
-   - `BOT_TOKEN`
-   - `YOUR_TELEGRAM_CHAT_ID`
+backend/ — API, Telegram bot, and SQLite database
 
-## 2. Установка зависимостей backend
+1. Telegram Bot Setup
+Open @BotFather in Telegram.
 
-Откройте терминал в папке проекта и выполните:
+Run the /newbot command.
 
-```bash
+Copy the bot token.
+
+Find your chat_id:
+
+send /start to the bot;
+
+retrieve your chat_id via any convenient method, such as getUpdates.
+
+Open backend/main.py.
+
+Replace the placeholder values in these constants:
+
+BOT_TOKEN
+
+YOUR_TELEGRAM_CHAT_ID
+
+2. Backend Dependencies Installation
+Open a terminal in the project folder and run:
+
 cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-```
+3. Running the Backend
+From the backend directory, run:
 
-## 3. Запуск backend
-
-Из папки `backend` выполните:
-
-```bash
 uvicorn main:app --host 127.0.0.1 --port 8000
-```
+Once started:
 
-После запуска:
+the words.db database will be created;
 
-- создастся база `words.db`;
-- FastAPI будет слушать `http://127.0.0.1:8000`;
-- Telegram-бот начнет polling в этом же процессе.
+FastAPI will listen on http://127.0.0.1:8000;
 
-## 4. Подключение расширения в Chrome или Яндекс Браузере
+the Telegram bot will start polling in the same process.
 
-1. Откройте страницу расширений:
-   - Chrome: `chrome://extensions`
-   - Яндекс Браузер: `browser://extensions`
-2. Включите **Режим разработчика**.
-3. Нажмите **Загрузить распакованное расширение**.
-4. Выберите папку `extension`.
+4. Loading the Extension in Chrome or Yandex Browser
+Open the extensions page:
 
-## 5. Как использовать
+Chrome: chrome://extensions
 
-1. Убедитесь, что backend запущен.
-2. Выделите английское слово на любой странице.
-3. Нажмите правой кнопкой мыши.
-4. Выберите пункт **Добавить в мой словарь**.
-5. Расширение отправит слово в backend.
-6. Backend:
-   - получит определение и синонимы из `dictionaryapi.dev`;
-   - сохранит слово в SQLite;
-   - отправит сообщение в Telegram.
+Yandex Browser: browser://extensions
 
-## Формат Telegram-сообщения
+Enable Developer mode.
 
-Бот отправляет сообщение примерно в таком виде:
+Click Load unpacked.
 
-- `📘 Новое слово добавлено`
-- `🔤 Слово: example`
-- `📖 Определение: a thing characteristic of its kind`
-- `🧠 Синонимы: sample, instance`
+Select the extension folder.
 
-## Возможные ошибки
+5. How to Use
+Make sure the backend is running.
 
-- Если слово не найдено в словаре, API вернет ошибку `404 Word not found`.
-- Если backend не запущен, расширение не сможет отправить запрос.
-- Если неверно указан токен или `chat_id`, сохранение в базу пройдет, но отправка в Telegram завершится ошибкой.
+Highlight an English word on any webpage.
 
-## Быстрая проверка
+Right-click.
 
-Можно проверить API вручную:
+Select Add to my dictionary.
 
-```bash
+The extension sends the word to the backend.
+
+The backend:
+
+fetches the definition and synonyms from dictionaryapi.dev;
+
+saves the word to SQLite;
+
+sends a message to Telegram.
+
+Telegram Message Format
+The bot sends a message roughly in this format:
+
+📘 New word added
+
+🔤 Word: example
+
+📖 Definition: a thing characteristic of its kind
+
+🧠 Synonyms: sample, instance
+
+Troubleshooting
+If the word is not found in the dictionary, the API returns 404 Word not found.
+
+If the backend is not running, the extension cannot send the request.
+
+If the token or chat_id is incorrect, saving to the database will still succeed, but sending to Telegram will fail.
+
+Quick Verification
+You can test the API manually:
+
 curl -X POST http://127.0.0.1:8000/add-word ^
   -H "Content-Type: application/json" ^
   -d "{\"word\":\"example\"}"
-```
-
-Если всё настроено правильно, слово сохранится в базу и придет сообщение в Telegram.
